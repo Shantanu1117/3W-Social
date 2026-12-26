@@ -27,7 +27,8 @@ export const updateProfileRequest = async ({
   if (privacy !== undefined) formData.append('privacy', JSON.stringify(privacy));
   if (avatarFile) formData.append('avatar', avatarFile);
   if (coverFile) formData.append('coverImage', coverFile);
-  const { data } = await api.patch('/users/me', formData);
+  const hasFile = Boolean(avatarFile || coverFile);
+  const { data } = await api.patch('/users/me', formData, hasFile ? { timeout: 60000 } : undefined);
   return data;
 };
 

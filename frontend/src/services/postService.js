@@ -45,6 +45,7 @@ export const createPostRequest = async ({
     if (poll) formData.append('poll', JSON.stringify(poll));
     formData.append('image', file);
     const { data } = await api.post('/posts', formData, {
+      timeout: 90000,
       onUploadProgress: (progressEvent) => {
         if (typeof onUploadProgress === 'function' && progressEvent.total) {
           const percent = Math.min(100, Math.round((progressEvent.loaded * 100) / progressEvent.total));

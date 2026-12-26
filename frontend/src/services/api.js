@@ -2,8 +2,13 @@ import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = '3w_social_token';
 
-const apiBaseUrl =
-  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5001/api' : '');
+const normalizeBaseUrl = (value) => (value ? value.trim().replace(/\/+$/, '') : '');
+
+const configuredApiUrl = normalizeBaseUrl(import.meta.env.VITE_API_URL);
+export const apiBaseUrl =
+  configuredApiUrl || (import.meta.env.DEV ? 'http://localhost:5001/api' : '');
+
+export const isApiConfigured = Boolean(apiBaseUrl);
 
 let unauthorizedHandler = null;
 
@@ -13,10 +18,17 @@ export const registerUnauthorizedHandler = (handler) => {
 
 export const api = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 15000
+  timeout: 45000
 });
 
 api.interceptors.request.use((config) => {
+  if (!isApiConfigured) {
+    const configError = new Error(
+      'API URL is not configured. Set VITE_API_URL in your deployment environment variables.'
+    );
+    configError.code = 'ERR_API_NOT_CONFIGURED';
+    return Promise.reject(configError);
+  }
   const token = localStorage.getItem(TOKEN_STORAGE_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -40,6 +52,9 @@ api.interceptors.response.use(
 );
 
 export const extractApiError = (error, fallback = 'Something went wrong. Please try again.') => {
+  if (error?.code === 'ERR_API_NOT_CONFIGURED') {
+    return error.message;
+  }
   if (error?.response?.data?.message) {
     return error.response.data.message;
   }
