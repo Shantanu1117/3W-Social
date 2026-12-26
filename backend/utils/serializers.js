@@ -148,25 +148,3 @@ export const serializePost = (post, viewer = null) => {
 };
 
 const viewerKeyOrString = (value) => String(value);
-
-export const serializeStory = (story, viewerId = null) => {
-  const viewerKey = viewerId ? String(viewerId) : null;
-  const viewers = Array.isArray(story.viewers) ? story.viewers : [];
-  const authorDoc = story.author && typeof story.author === 'object' ? story.author : null;
-  return {
-    id: String(story._id),
-    author: {
-      id: authorDoc?._id ? String(authorDoc._id) : String(story.author),
-      username: authorDoc?.username || 'user',
-      displayName: authorDoc?.displayName || authorDoc?.username || 'User',
-      avatar: authorDoc?.avatar || ''
-    },
-    mediaUrl: story.mediaUrl,
-    mediaType: story.mediaType || 'image',
-    caption: story.caption || '',
-    viewersCount: viewers.length,
-    viewedByMe: viewerKey ? viewers.some((v) => String(v) === viewerKey) : false,
-    createdAt: story.createdAt,
-    expiresAt: story.expiresAt
-  };
-};

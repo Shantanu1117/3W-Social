@@ -5,7 +5,6 @@ import { EmptyState } from '../components/EmptyState';
 import { FeedSkeleton } from '../components/LoadingSkeletons';
 import { PostCard } from '../components/PostCard';
 import { PostComposer } from '../components/PostComposer';
-import { StoriesBar } from '../components/StoriesBar';
 import { useAuth } from '../context/AuthContext';
 import { useFeed } from '../hooks/useFeed';
 import { MainLayout } from '../layouts/MainLayout';
@@ -92,7 +91,7 @@ export const FeedPage = () => {
           <div>
             <h2 style={{ fontSize: '1.08rem', fontWeight: 800 }}>Welcome to 3W Social</h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Connect, share stories, create polls, and join real conversations.
+              Connect, share updates, create polls, and join real conversations.
             </p>
           </div>
           <div className="guest-banner-actions">
@@ -101,8 +100,6 @@ export const FeedPage = () => {
           </div>
         </section>
       )}
-
-      <StoriesBar />
 
       <div className="feed-tabs-card" role="tablist" aria-label="Feed tabs">
         {FEED_TABS.map((tab) => {

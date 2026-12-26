@@ -1,6 +1,3 @@
-import { Conversation } from '../models/Conversation.js';
-import { Message } from '../models/Message.js';
-import { Notification } from '../models/Notification.js';
 import { Post } from '../models/Post.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
@@ -8,27 +5,8 @@ import { serializeUser } from '../utils/serializers.js';
 import { signAuthToken } from '../utils/token.js';
 
 const buildUserPayload = async (user) => {
-  const userId = user._id;
-  const convs = await Conversation.find({ participants: userId }).select('_id').lean();
-  const convIds = convs.map((c) => c._id);
-
-  const [postsCount, unreadNotifications, unreadMessages] = await Promise.all([
-    Post.countDocuments({ author: userId }),
-    Notification.countDocuments({ recipient: userId, read: false }),
-    convIds.length > 0
-      ? Message.countDocuments({
-          conversation: { $in: convIds },
-          sender: { $ne: userId },
-          readBy: { $ne: userId }
-        })
-      : 0
-  ]);
-
-  return serializeUser(user, {
-    postsCount,
-    unreadNotifications,
-    unreadMessages
-  });
+  const postsCount = await Post.countDocuments({ author: user._id });
+  return serializeUser(user, { postsCount });
 };
 
 export const registerUser = async ({ username, email, password }) => {

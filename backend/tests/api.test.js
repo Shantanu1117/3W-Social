@@ -6,7 +6,7 @@ import { connectDatabase, disconnectDatabase } from '../config/db.js';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 
-const TEST_MONGO_URI = 'mongodb://127.0.0.1:27017/social_app_test_suite';
+const TEST_MONGO_URI = 'mongodb://127.0.0.1:27017/social_app_core_test_suite';
 process.env.NODE_ENV = 'test';
 env.nodeEnv = 'test';
 env.cloudinaryCloudName = '';
@@ -25,7 +25,6 @@ let combinedPostId;
 let commentId;
 let pollPostId;
 let pollOptionId;
-let conversationId;
 
 const request = async (path, { method = 'GET', body = null, token = null, headers = {} } = {}) => {
   const finalHeaders = { ...headers };
@@ -62,7 +61,7 @@ after(async () => {
   await disconnectDatabase();
 });
 
-describe('3W Social Full-Stack API Audit Suite', () => {
+describe('3W Social Core (Strict Two-Collection) API Suite', () => {
   it('reports healthy server and database connection', async () => {
     const res = await request('/health');
     assert.equal(res.status, 200);
@@ -125,6 +124,13 @@ describe('3W Social Full-Stack API Audit Suite', () => {
     assert.equal(me.data.user.id, userA.id);
   });
 
+  it('confirms excluded routes are disabled and return 404', async () => {
+    for (const excluded of ['/stories', '/notifications', '/messages/conversations', '/reports']) {
+      const res = await request(excluded, { token: tokenA });
+      assert.equal(res.status, 404);
+    }
+  });
+
   it('validates post creation and creates text, image URL, combined, and poll posts', async () => {
     const unauth = await request('/posts', { method: 'POST', body: { text: 'No token' } });
     assert.equal(unauth.status, 401);
@@ -180,7 +186,7 @@ describe('3W Social Full-Stack API Audit Suite', () => {
     pollOptionId = p4.data.post.poll.options[0].id;
   });
 
-  it('supports editing posts, voting in polls, likes, bookmarks, comments, replies, and comment deletion', async () => {
+  it('supports editing posts, polls, duplicate-safe likes, bookmarks, comments, replies, and comment deletion', async () => {
     const crossEdit = await request(`/posts/${textPostId}`, {
       method: 'PATCH',
       token: tokenB,
@@ -244,7 +250,7 @@ describe('3W Social Full-Stack API Audit Suite', () => {
     assert.equal(delComment.data.commentsCount, 0);
   });
 
-  it('supports profiles, website validation, privacy enforcement, follows, notifications, messages, search, and reports', async () => {
+  it('supports profiles, privacy enforcement, follows, and search', async () => {
     const badSite = await request('/users/me', {
       method: 'PATCH',
       token: tokenA,
@@ -268,52 +274,12 @@ describe('3W Social Full-Stack API Audit Suite', () => {
     const blockedSearch = await request('/search?q=3WSocial');
     assert.equal(blockedSearch.data.posts.length, 0);
 
-    const blockedMsg = await request('/messages/conversations', {
-      method: 'POST',
-      token: tokenB,
-      body: { recipientId: userA.id }
-    });
-    assert.equal(blockedMsg.status, 403);
-
     const follow = await request(`/users/${userA.id}/follow`, { method: 'POST', token: tokenB });
     assert.equal(follow.status, 200);
     assert.equal(follow.data.following, true);
 
     const allowedPost = await request(`/posts/${textPostId}`, { token: tokenB });
     assert.equal(allowedPost.status, 200);
-
-    const conv = await request('/messages/conversations', {
-      method: 'POST',
-      token: tokenB,
-      body: { recipientId: userA.id }
-    });
-    assert.equal(conv.status, 200);
-    conversationId = conv.data.conversation.id;
-
-    const msg = await request(`/messages/conversations/${conversationId}`, {
-      method: 'POST',
-      token: tokenB,
-      body: { text: 'Hello Alex!' }
-    });
-    assert.equal(msg.status, 201);
-
-    const notif = await request('/notifications', { token: tokenA });
-    assert.equal(notif.status, 200);
-    assert.ok(notif.data.notifications.length >= 2);
-
-    const badReport = await request('/reports', {
-      method: 'POST',
-      token: tokenB,
-      body: { targetType: 'post', targetId: new mongoose.Types.ObjectId().toString(), reason: 'Spam' }
-    });
-    assert.equal(badReport.status, 404);
-
-    const okReport = await request('/reports', {
-      method: 'POST',
-      token: tokenB,
-      body: { targetType: 'user', targetId: userA.id, reason: 'Test audit report' }
-    });
-    assert.equal(okReport.status, 201);
   });
 
   it('rejects empty/non-image uploads and handles unconfigured Cloudinary cleanly', async () => {
@@ -332,7 +298,7 @@ describe('3W Social Full-Stack API Audit Suite', () => {
     assert.equal(unconf.status, 503);
   });
 
-  it('enforces author-only deletion and creates expected MongoDB collections', async () => {
+  it('enforces author-only deletion and creates STRICTLY TWO MongoDB collections: posts and users', async () => {
     const forbid = await request(`/posts/${textPostId}`, { method: 'DELETE', token: tokenB });
     assert.equal(forbid.status, 403);
 
@@ -340,6 +306,6 @@ describe('3W Social Full-Stack API Audit Suite', () => {
     assert.equal(del.status, 200);
 
     const cols = (await mongoose.connection.db.listCollections().toArray()).map((c) => c.name).sort();
-    assert.deepEqual(cols, ['conversations', 'messages', 'notifications', 'posts', 'reports', 'stories', 'users']);
+    assert.deepEqual(cols, ['posts', 'users']);
   });
 });

@@ -123,7 +123,7 @@ export const RightSidebar = ({
         <section className="card widget-card">
           <h3 className="widget-title">Join 3W Social</h3>
           <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Create an account to share stories, publish posts, follow creators, and message friends.
+            Create an account to publish posts, like updates, comment, and follow creators.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <Link to="/signup" className="btn btn-primary btn-full btn-sm">

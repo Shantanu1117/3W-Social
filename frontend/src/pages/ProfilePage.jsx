@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Flag, Globe, Grid, Image, Lock, MapPin, MessageCircle, PenLine, X } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Calendar, Globe, Grid, Image, Lock, MapPin, PenLine, X } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { EmptyState } from '../components/EmptyState';
 import { FeedSkeleton } from '../components/LoadingSkeletons';
@@ -15,7 +15,6 @@ import {
   fetchFollowersRequest,
   fetchFollowingRequest,
   fetchUserProfileRequest,
-  submitReportRequest,
   toggleFollowRequest
 } from '../services/socialService';
 
@@ -23,7 +22,6 @@ export const ProfilePage = () => {
   const { username } = useParams();
   const { user, isAuthenticated, patchUser } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
 
   const targetIdentifier = username || user?.username;
   const [profile, setProfile] = useState(null);
@@ -31,8 +29,6 @@ export const ProfilePage = () => {
   const [tab, setTab] = useState('posts');
   const [editOpen, setEditOpen] = useState(false);
   const [listModal, setListModal] = useState(null);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportReason, setReportReason] = useState('');
 
   useEffect(() => {
     if (!targetIdentifier) return;
@@ -86,23 +82,6 @@ export const ProfilePage = () => {
     }
   };
 
-  const handleReportUser = async (e) => {
-    e.preventDefault();
-    if (!profile || !reportReason.trim()) return;
-    try {
-      await submitReportRequest({
-        targetType: 'user',
-        targetId: profile.id,
-        reason: reportReason.trim()
-      });
-      showToast('Report submitted.', 'success');
-      setReportOpen(false);
-      setReportReason('');
-    } catch (err) {
-      showToast(extractApiError(err, 'Could not submit report.'), 'error');
-    }
-  };
-
   return (
     <MainLayout hideProfileCard={Boolean(profile?.isMe)}>
       {loadingProfile ? (
@@ -131,36 +110,13 @@ export const ProfilePage = () => {
                       <span>Edit Profile</span>
                     </button>
                   ) : (
-                    <>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${profile.isFollowing ? 'btn-soft' : 'btn-primary'}`}
-                        onClick={handleFollow}
-                      >
-                        {profile.isFollowing ? 'Following' : 'Follow'}
-                      </button>
-                      {isAuthenticated && (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => navigate('/messages', { state: { recipientId: profile.id } })}
-                          >
-                            <MessageCircle size={14} />
-                            <span>Message</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-icon"
-                            title="Report user"
-                            aria-label="Report user"
-                            onClick={() => setReportOpen(true)}
-                          >
-                            <Flag size={15} />
-                          </button>
-                        </>
-                      )}
-                    </>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${profile.isFollowing ? 'btn-soft' : 'btn-primary'}`}
+                      onClick={handleFollow}
+                    >
+                      {profile.isFollowing ? 'Following' : 'Follow'}
+                    </button>
                   )}
                 </div>
               </div>
@@ -317,38 +273,6 @@ export const ProfilePage = () => {
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {reportOpen && (
-        <div className="modal-backdrop" onClick={() => setReportOpen(false)}>
-          <form className="modal-card" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()} onSubmit={handleReportUser}>
-            <div className="modal-header">
-              <h3 className="modal-title">Report @{profile?.username}</h3>
-              <button type="button" className="btn btn-ghost btn-icon" onClick={() => setReportOpen(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor="report-user-reason">Reason</label>
-              <textarea
-                id="report-user-reason"
-                className="textarea"
-                placeholder="Tell us why you are reporting this account..."
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-                required
-              />
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReportOpen(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-danger btn-sm">
-                Submit report
-              </button>
-            </div>
-          </form>
         </div>
       )}
     </MainLayout>

@@ -1,14 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { Conversation } from '../models/Conversation.js';
-import { Message } from '../models/Message.js';
-import { Notification } from '../models/Notification.js';
 import { Post } from '../models/Post.js';
 import { User } from '../models/User.js';
 import { optionalAuth, requireAuth } from '../middleware/authMiddleware.js';
 import { uploadProfileMedia } from '../middleware/uploadMiddleware.js';
 import { deleteImageByPublicId, uploadImageBuffer } from '../services/mediaService.js';
-import { createNotification } from '../services/notificationService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { serializePost, serializeUser, serializeUserSummary } from '../utils/serializers.js';
@@ -32,29 +28,10 @@ router.get(
   '/me',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const userId = req.user._id;
-    const convs = await Conversation.find({ participants: userId }).select('_id').lean();
-    const convIds = convs.map((c) => c._id);
-
-    const [postsCount, unreadNotifications, unreadMessages] = await Promise.all([
-      Post.countDocuments({ author: userId }),
-      Notification.countDocuments({ recipient: userId, read: false }),
-      convIds.length > 0
-        ? Message.countDocuments({
-            conversation: { $in: convIds },
-            sender: { $ne: userId },
-            readBy: { $ne: userId }
-          })
-        : 0
-    ]);
-
+    const postsCount = await Post.countDocuments({ author: req.user._id });
     res.status(200).json({
       success: true,
-      user: serializeUser(req.user, {
-        postsCount,
-        unreadNotifications,
-        unreadMessages
-      })
+      user: serializeUser(req.user, { postsCount })
     });
   })
 );
@@ -121,24 +98,12 @@ router.patch(
     }
 
     await user.save();
-    const convs = await Conversation.find({ participants: user._id }).select('_id').lean();
-    const convIds = convs.map((c) => c._id);
-    const [postsCount, unreadNotifications, unreadMessages] = await Promise.all([
-      Post.countDocuments({ author: user._id }),
-      Notification.countDocuments({ recipient: user._id, read: false }),
-      convIds.length > 0
-        ? Message.countDocuments({
-            conversation: { $in: convIds },
-            sender: { $ne: user._id },
-            readBy: { $ne: user._id }
-          })
-        : 0
-    ]);
+    const postsCount = await Post.countDocuments({ author: user._id });
 
     res.status(200).json({
       success: true,
       message: 'Profile updated successfully.',
-      user: serializeUser(user, { postsCount, unreadNotifications, unreadMessages })
+      user: serializeUser(user, { postsCount })
     });
   })
 );
@@ -317,12 +282,6 @@ router.post(
       User.findByIdAndUpdate(req.user._id, { $addToSet: { following: targetId } }),
       User.findByIdAndUpdate(targetId, { $addToSet: { followers: req.user._id } })
     ]);
-    await createNotification({
-      recipient: targetId,
-      actor: req.user._id,
-      type: 'follow',
-      message: `${req.user.displayName || req.user.username} started following you.`
-    });
     const updatedTarget = await User.findById(targetId).select('followers').lean();
     res.status(200).json({
       success: true,

@@ -1,9 +1,7 @@
 import {
-  Bell,
   Bookmark,
   Compass,
   Home,
-  MessageCircle,
   PenLine,
   Settings,
   User
@@ -16,9 +14,6 @@ export const LeftSidebar = ({ onComposeClick = null }) => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-
-  const unreadNotifs = user?.unreadNotifications || 0;
-  const unreadMsgs = user?.unreadMessages || 0;
 
   const handleCreate = () => {
     if (!isAuthenticated) {
@@ -43,28 +38,6 @@ export const LeftSidebar = ({ onComposeClick = null }) => {
         <NavLink to="/explore" className={({ isActive }) => `left-nav-item ${isActive ? 'active' : ''}`}>
           <Compass size={19} />
           <span>Explore</span>
-        </NavLink>
-
-        <NavLink
-          to={isAuthenticated ? '/notifications' : '/login'}
-          className={({ isActive }) => `left-nav-item ${isActive && isAuthenticated ? 'active' : ''}`}
-        >
-          <Bell size={19} />
-          <span>Notifications</span>
-          {isAuthenticated && unreadNotifs > 0 && (
-            <span className="left-nav-badge">{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>
-          )}
-        </NavLink>
-
-        <NavLink
-          to={isAuthenticated ? '/messages' : '/login'}
-          className={({ isActive }) => `left-nav-item ${isActive && isAuthenticated ? 'active' : ''}`}
-        >
-          <MessageCircle size={19} />
-          <span>Messages</span>
-          {isAuthenticated && unreadMsgs > 0 && (
-            <span className="left-nav-badge">{unreadMsgs > 99 ? '99+' : unreadMsgs}</span>
-          )}
         </NavLink>
 
         <NavLink

@@ -3,7 +3,6 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { serializeComment, serializePost, serializeReply } from '../utils/serializers.js';
 import { deleteImageByPublicId, uploadMediaBuffer } from './mediaService.js';
-import { createNotification } from './notificationService.js';
 
 const AUTHOR_SELECT = 'username displayName avatar privacy followers';
 
@@ -348,13 +347,6 @@ export const togglePostLike = async (postId, user) => {
   ).populate('author', AUTHOR_SELECT);
 
   if (likedPost) {
-    await createNotification({
-      recipient: likedPost.author?._id || likedPost.author,
-      actor: userId,
-      type: 'like',
-      post: likedPost._id,
-      message: `${user.displayName || user.username} liked your post.`
-    });
     return {
       post: serializePost(likedPost, user),
       liked: true,
@@ -407,13 +399,6 @@ export const addPostComment = async (postId, user, text) => {
   }
 
   const newestComment = updatedPost.comments[updatedPost.comments.length - 1];
-  await createNotification({
-    recipient: updatedPost.author?._id || updatedPost.author,
-    actor: user._id,
-    type: 'comment',
-    post: updatedPost._id,
-    message: `${user.displayName || user.username} commented on your post: "${cleanedText.slice(0, 60)}"`
-  });
 
   const serialized = serializePost(updatedPost, user);
   return {
@@ -450,14 +435,6 @@ export const addCommentReply = async (postId, commentId, user, text) => {
 
   await post.save();
   const newestReply = targetComment.replies[targetComment.replies.length - 1];
-
-  await createNotification({
-    recipient: targetComment.user,
-    actor: user._id,
-    type: 'reply',
-    post: post._id,
-    message: `${user.displayName || user.username} replied to your comment.`
-  });
 
   const serialized = serializePost(post, user);
   return {

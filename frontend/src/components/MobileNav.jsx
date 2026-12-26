@@ -1,4 +1,4 @@
-import { Compass, Home, MessageCircle, PlusSquare, User } from 'lucide-react';
+import { Bookmark, Compass, Home, PlusSquare, User } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -6,8 +6,6 @@ export const MobileNav = ({ onComposeClick = null }) => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-
-  const unreadMsgs = user?.unreadMessages || 0;
 
   const handleCreate = () => {
     if (!isAuthenticated) {
@@ -39,12 +37,11 @@ export const MobileNav = ({ onComposeClick = null }) => {
       </button>
 
       <NavLink
-        to={isAuthenticated ? '/messages' : '/login'}
+        to={isAuthenticated ? '/bookmarks' : '/login'}
         className={({ isActive }) => `mobile-nav-item ${isActive && isAuthenticated ? 'active' : ''}`}
       >
-        <MessageCircle size={20} />
-        {isAuthenticated && unreadMsgs > 0 && <span className="notif-dot">{unreadMsgs}</span>}
-        <span>Inbox</span>
+        <Bookmark size={20} />
+        <span>Saved</span>
       </NavLink>
 
       <NavLink

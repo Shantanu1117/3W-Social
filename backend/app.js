@@ -6,12 +6,8 @@ import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 import { apiRateLimiter } from './middleware/rateLimitMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
-import messageRoutes from './routes/messageRoutes.js';
-import notificationRoutes from './routes/notificationRoutes.js';
 import postRoutes from './routes/postRoutes.js';
-import reportRoutes from './routes/reportRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
-import storyRoutes from './routes/storyRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 
 export const createApp = () => {
@@ -54,11 +50,7 @@ export const createApp = () => {
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/posts', postRoutes);
-  app.use('/api/stories', storyRoutes);
-  app.use('/api/notifications', notificationRoutes);
-  app.use('/api/messages', messageRoutes);
   app.use('/api/search', searchRoutes);
-  app.use('/api/reports', reportRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

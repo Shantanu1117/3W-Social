@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bell,
   Bookmark,
   Hash,
   LogOut,
-  MessageCircle,
   Plus,
   Search,
   Settings,
@@ -78,9 +76,6 @@ export const Navbar = ({ onComposeClick = null }) => {
       navigate('/', { state: { focusComposer: true } });
     }
   };
-
-  const unreadNotifs = user?.unreadNotifications || 0;
-  const unreadMsgs = user?.unreadMessages || 0;
 
   return (
     <header className="navbar">
@@ -201,30 +196,6 @@ export const Navbar = ({ onComposeClick = null }) => {
               >
                 <Plus size={20} strokeWidth={2.5} />
               </button>
-
-              <Link
-                to="/notifications"
-                className="navbar-icon-btn navbar-desktop-only"
-                aria-label="Notifications"
-                title="Notifications"
-              >
-                <Bell size={20} />
-                {unreadNotifs > 0 && (
-                  <span className="notif-dot">{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
-                )}
-              </Link>
-
-              <Link
-                to="/messages"
-                className="navbar-icon-btn navbar-desktop-only"
-                aria-label="Messages"
-                title="Messages"
-              >
-                <MessageCircle size={20} />
-                {unreadMsgs > 0 && (
-                  <span className="notif-dot">{unreadMsgs > 9 ? '9+' : unreadMsgs}</span>
-                )}
-              </Link>
 
               <div ref={menuWrapRef} className="user-menu-wrap">
                 <button

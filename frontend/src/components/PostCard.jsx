@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   ExternalLink,
-  Flag,
   Globe,
   Heart,
   Link2,
@@ -16,7 +15,6 @@ import {
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { submitReportRequest } from '../services/socialService';
 import { formatFullDate, formatRelativeTime } from '../utils/formatters';
 import { CommentSection } from './CommentSection';
 import { PostImage } from './PostImage';
@@ -61,8 +59,6 @@ export const PostCard = ({
   const [editText, setEditText] = useState(post.text || '');
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportReason, setReportReason] = useState('');
 
   const isOwner = Boolean(isAuthenticated && user && post.author?.id === user.id);
 
@@ -83,23 +79,6 @@ export const PostCard = ({
     const ok = await onEditPost(post.id, { text: editText });
     setSavingEdit(false);
     if (ok) setEditing(false);
-  };
-
-  const handleReportSubmit = async (e) => {
-    e.preventDefault();
-    if (!reportReason.trim()) return;
-    try {
-      await submitReportRequest({
-        targetType: 'post',
-        targetId: post.id,
-        reason: reportReason.trim()
-      });
-      showToast('Report submitted.', 'success');
-      setReportOpen(false);
-      setReportReason('');
-    } catch {
-      showToast('Could not submit report.', 'error');
-    }
   };
 
   const handleCopyLink = async () => {
@@ -190,19 +169,6 @@ export const PostCard = ({
                   >
                     <Trash2 size={15} />
                     <span>Delete post</span>
-                  </button>
-                )}
-                {!isOwner && isAuthenticated && (
-                  <button
-                    type="button"
-                    className="user-menu-item danger"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setReportOpen(true);
-                    }}
-                  >
-                    <Flag size={15} />
-                    <span>Report post</span>
                   </button>
                 )}
               </div>
@@ -361,38 +327,6 @@ export const PostCard = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {reportOpen && (
-        <div className="modal-backdrop" onClick={() => setReportOpen(false)}>
-          <form className="modal-card" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()} onSubmit={handleReportSubmit}>
-            <div className="modal-header">
-              <h3 className="modal-title">Report post</h3>
-              <button type="button" className="btn btn-ghost btn-icon" onClick={() => setReportOpen(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor={`report-${post.id}`}>Reason</label>
-              <textarea
-                id={`report-${post.id}`}
-                className="textarea"
-                placeholder="Tell us why you are reporting this post..."
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-                required
-              />
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReportOpen(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-danger btn-sm">
-                Submit report
-              </button>
-            </div>
-          </form>
         </div>
       )}
     </>
