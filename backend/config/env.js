@@ -5,16 +5,27 @@ import dotenv from 'dotenv';
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(currentDir, '../.env'), quiet: true });
 
+const DEV_DEFAULT_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174'
+];
+
 const parseOrigins = (raw) => {
-  if (!raw) {
-    return (process.env.NODE_ENV || 'development').trim() === 'production'
-      ? []
-      : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  const isProd = (process.env.NODE_ENV || 'development').trim() === 'production';
+  const configured = raw
+    ? raw
+        .split(',')
+        .map((origin) => origin.trim().replace(/\/+$/, ''))
+        .filter(Boolean)
+    : [];
+
+  if (isProd) {
+    return configured;
   }
-  return raw
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+
+  return [...new Set([...DEV_DEFAULT_ORIGINS, ...configured])];
 };
 
 export const env = {

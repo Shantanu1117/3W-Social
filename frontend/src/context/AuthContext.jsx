@@ -43,32 +43,33 @@ export const AuthProvider = ({ children }) => {
     let active = true;
 
     const bootstrap = async () => {
-      try {
-        const health = await fetchHealthRequest();
-        if (active && typeof health.cloudinaryConfigured === 'boolean') {
-          setCloudinaryConfigured(health.cloudinaryConfigured);
-        }
-      } catch {
-        if (active) setCloudinaryConfigured(false);
-      }
-
       const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-      if (!storedToken) {
-        if (active) setInitializing(false);
-        return;
-      }
 
-      try {
-        const data = await fetchMeRequest();
-        if (active) {
-          setUser(data.user);
-          setToken(storedToken);
-        }
-      } catch {
-        if (active) clearSession();
-      } finally {
-        if (active) setInitializing(false);
-      }
+      const healthPromise = fetchHealthRequest()
+        .then((health) => {
+          if (active && typeof health.cloudinaryConfigured === 'boolean') {
+            setCloudinaryConfigured(health.cloudinaryConfigured);
+          }
+        })
+        .catch(() => {
+          if (active) setCloudinaryConfigured(false);
+        });
+
+      const mePromise = storedToken
+        ? fetchMeRequest()
+            .then((data) => {
+              if (active) {
+                setUser(data.user);
+                setToken(storedToken);
+              }
+            })
+            .catch(() => {
+              if (active) clearSession();
+            })
+        : Promise.resolve();
+
+      await Promise.all([healthPromise, mePromise]);
+      if (active) setInitializing(false);
     };
 
     bootstrap();

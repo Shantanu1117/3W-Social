@@ -32,13 +32,15 @@ export const createApp = () => {
           callback(null, true);
           return;
         }
-        if (env.clientOrigins.includes(origin)) {
+        const normalized = origin.replace(/\/+$/, '');
+        if (env.clientOrigins.includes(normalized)) {
           callback(null, true);
           return;
         }
         callback(null, false);
       },
       credentials: true,
+      optionsSuccessStatus: 204,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization']
     })
